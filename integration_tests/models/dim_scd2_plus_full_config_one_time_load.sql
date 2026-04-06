@@ -1,10 +1,8 @@
 /*see full configuration in schema.yml */
 {{ config(
-
-
-   loaddate = var('loaddate')
-   
-
+    meta={
+      "loaddate": var('loaddate')
+    }
 ) }}
 select 
 id,

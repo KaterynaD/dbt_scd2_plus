@@ -1,31 +1,31 @@
-{% macro scd2_plus_build_table_sql(config, sql, create_flg=true) %}
+{% macro scd2_plus_build_table_sql(unique_key, meta, sql, create_flg=true) %}
 
     {% set now = modules.datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") %}
 
 
-    {% set unique_key = config['unique_key'] %}
-    {% set updated_at = config['updated_at'] %}
-    {% set loaded_at = config['loaded_at']|default(updated_at, true) %}
+    {# unique_key stays outside meta in Fusion-compatible config #}
+    {% set updated_at = meta['updated_at'] %}
+    {% set loaded_at = meta['loaded_at']|default(updated_at, true) %}
 
-    {% set check_cols = config['check_cols'] %}
-    {% set punch_thru_cols = config['punch_thru_cols'] %}
-    {% set update_cols = config['update_cols'] %}
+    {% set check_cols = meta['check_cols'] %}
+    {% set punch_thru_cols = meta['punch_thru_cols'] %}
+    {% set update_cols = meta['update_cols'] %}
 
-    {% set loaddate = config['loaddate']|default(now, true) %}
+    {% set loaddate = meta['loaddate']|default(now, true) %}
     
 
 
-    {% set scd_id_col_name = config['scd_id_col_name']|default('scd_id', true) %}
-    {% set scd_valid_from_col_name = config['scd_valid_from_col_name']|default('valid_from', true) %}
-    {% set scd_valid_to_col_name = config['scd_valid_to_col_name']|default('valid_to', true) %}
-    {% set scd_record_version_col_name = config['scd_record_version_col_name']|default('record_version', true) %}
-    {% set scd_loaddate_col_name = config['scd_loaddate_col_name']|default('loaddate', true) %}
-    {% set scd_updatedate_col_name = config['scd_updatedate_col_name']|default('updatedate', true) %}
+    {% set scd_id_col_name = meta['scd_id_col_name']|default('scd_id', true) %}
+    {% set scd_valid_from_col_name = meta['scd_valid_from_col_name']|default('valid_from', true) %}
+    {% set scd_valid_to_col_name = meta['scd_valid_to_col_name']|default('valid_to', true) %}
+    {% set scd_record_version_col_name = meta['scd_record_version_col_name']|default('record_version', true) %}
+    {% set scd_loaddate_col_name = meta['scd_loaddate_col_name']|default('loaddate', true) %}
+    {% set scd_updatedate_col_name = meta['scd_updatedate_col_name']|default('updatedate', true) %}
 
     
 
-    {% set scd_valid_from_min_date = config['scd_valid_from_min_date']|default('3000-01-01', true) %}
-    {% set scd_valid_to_max_date = config['scd_valid_to_max_date']|default('1900-01-01', true) %}
+    {% set scd_valid_from_min_date = meta['scd_valid_from_min_date']|default('3000-01-01', true) %}
+    {% set scd_valid_to_max_date = meta['scd_valid_to_max_date']|default('1900-01-01', true) %}
 
     {% set scd_id_expr = snapshot_hash_arguments([unique_key, updated_at]) %}
 
@@ -164,33 +164,33 @@
 
 {% endmacro %}
 
-{% macro scd2_plus_merge_sql(target, config, sql) %}
+{% macro scd2_plus_merge_sql(target, unique_key, meta, sql) %}
 
     {% set now = modules.datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") %}
 
-    {% set unique_key = config['unique_key'] %}
-    {% set updated_at = config['updated_at'] %}
-    {% set loaded_at = config['loaded_at']|default(updated_at, true) %}
+    {# unique_key stays outside meta in Fusion-compatible config #}
+    {% set updated_at = meta['updated_at'] %}
+    {% set loaded_at = meta['loaded_at']|default(updated_at, true) %}
 
-    {% set check_cols = config['check_cols'] %}
-    {% set punch_thru_cols = config['punch_thru_cols'] %}
-    {% set update_cols = config['update_cols'] %}
+    {% set check_cols = meta['check_cols'] %}
+    {% set punch_thru_cols = meta['punch_thru_cols'] %}
+    {% set update_cols = meta['update_cols'] %}
 
-    {% set loaddate = config['loaddate']|default(now, true) %}
+    {% set loaddate = meta['loaddate']|default(now, true) %}
 
 
-    {% set scd_id_col_name = config['scd_id_col_name']|default('scd_id', true) %}
-    {% set scd_valid_from_col_name = config['scd_valid_from_col_name']|default('valid_from', true) %}
-    {% set scd_valid_to_col_name = config['scd_valid_to_col_name']|default('valid_to', true) %}
-    {% set scd_record_version_col_name = config['scd_record_version_col_name']|default('record_version', true) %}
-    {% set scd_loaddate_col_name = config['scd_loaddate_col_name']|default('loaddate', true) %}
-    {% set scd_updatedate_col_name = config['scd_updatedate_col_name']|default('updatedate', true) %}
+    {% set scd_id_col_name = meta['scd_id_col_name']|default('scd_id', true) %}
+    {% set scd_valid_from_col_name = meta['scd_valid_from_col_name']|default('valid_from', true) %}
+    {% set scd_valid_to_col_name = meta['scd_valid_to_col_name']|default('valid_to', true) %}
+    {% set scd_record_version_col_name = meta['scd_record_version_col_name']|default('record_version', true) %}
+    {% set scd_loaddate_col_name = meta['scd_loaddate_col_name']|default('loaddate', true) %}
+    {% set scd_updatedate_col_name = meta['scd_updatedate_col_name']|default('updatedate', true) %}
 
-    {% set scd_valid_from_min_date = config['scd_valid_from_min_date']|default('3000-01-01', true) %}
-    {% set scd_valid_to_max_date = config['scd_valid_to_max_date']|default('1900-01-01', true) %}
+    {% set scd_valid_from_min_date = meta['scd_valid_from_min_date']|default('3000-01-01', true) %}
+    {% set scd_valid_to_max_date = meta['scd_valid_to_max_date']|default('1900-01-01', true) %}
 
     {# sql to load new data is the same as to create table #}
-    {% set new_data_sql = dbt_scd2_plus.scd2_plus_build_table_sql(config = config, sql = model['compiled_code'], create_flg=false) %}
+    {% set new_data_sql = scd2_plus_build_table_sql(unique_key = unique_key, meta = meta, sql = sql, create_flg=false) %}
 
     
     {% set int_table_name = 'int' ~ '_' ~ this.table ~ '_' ~ invocation_id | replace("-", "_") %}

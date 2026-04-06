@@ -8,11 +8,11 @@
   {% if unique_key|length == 0 %}
    {{ exceptions.raise_compiler_error('Required parameter "unique_key" is not set!') }}
   {% endif %}
-  {% set updated_at = config['updated_at'] %}
+  {% set updated_at = config.get('meta', {}).get('updated_at') %}
   {% if updated_at|length == 0 %}
    {{ exceptions.raise_compiler_error('Required parameter "updated_at" is not set!') }}
   {% endif %}  
-  {% set check_cols = config['check_cols'] %}
+  {% set check_cols = config.get('meta', {}).get('check_cols') %}
     {% if check_cols|length == 0 %}
    {{ exceptions.raise_compiler_error('Required parameter "check_cols" is not set!') }}
   {% endif %}  
@@ -39,12 +39,12 @@
 
   {% if not target_relation_exists %}
   
-   {% set build_sql = dbt_scd2_plus.scd2_plus_build_table_sql(config = config, sql = model['compiled_code'], create_flg=true) %}
+   {% set build_sql = scd2_plus_build_table_sql(unique_key = unique_key, meta = config.get('meta', {}), sql = model['compiled_code'], create_flg=true) %}
    {% set final_sql = create_table_as(False, target_relation, build_sql) %}
 
  {% else %}
 
-   {% set final_sql = dbt_scd2_plus.scd2_plus_merge_sql(target = target_relation, config = config, sql = model['compiled_code']) %}
+   {% set final_sql = scd2_plus_merge_sql(target = target_relation, unique_key = unique_key, meta = config.get('meta', {}), sql = model['compiled_code']) %}
 
  {% endif %}
 

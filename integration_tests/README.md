@@ -1,5 +1,7 @@
 # This project is used for testing scd2_plus Slowly Changing Dimension Type 2 (scd2) Custom Materialization
 
+## Adjusted for dbt Fusion; Tested in dbt-fusion 2.0.0-preview.154 on 2026-04-03
+
 To run the project add your specific **integration_tests** profile.
 
 dbt_utils and dbt_scd2_plus are included in packages.yml
