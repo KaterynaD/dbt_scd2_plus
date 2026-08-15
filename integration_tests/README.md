@@ -48,12 +48,18 @@ There are 4 test use cases, 4 configured models and 2 types of the test data in 
 
     The idea is to create a new table (**dim_scd2_plus_full_config_incremental_load**) from the first dbt run and subsequent dbt runs will insert new rows or update existing. There is **Staging_LoadDate** column in the staging data and it's used to emulate incremental load from the staging table with pre-existing data.
 
-    There is a shell file with the set of dbt commands to load data for each **Staging_LoadDate** individually from the staging file.
+    There is a shell file (and ps1 Windows equivalent) with the set of dbt commands to load data for each **Staging_LoadDate** individually from the staging file.
+
     You may need to make the shell file executable first.
 
     ```
     chmod +x scd2_plus_full_config_incremental_load_test.sh
     ./scd2_plus_full_config_incremental_load_test.sh
+    ```
+
+    Windows:
+    ```
+    .\scd2_plus_full_config_incremental_load_test.ps1
     ```
     or run individual dbt commands from the shell file manually.
 
@@ -89,12 +95,18 @@ There are 4 test use cases, 4 configured models and 2 types of the test data in 
 
     The idea is to create a new table (**dim_scd2_plus_min_config_incremental_load**) from the first dbt run and subsequent dbt runs will insert new rows or update existing. There is **Staging_LoadDate** column in the staging data and it's used to emulate incremental load from the staging table with pre-existing data, but it is not used in the scd2 dimension. Just in the staging SQL to select only specific records.
 
-    There is a shell file with the set of dbt commands to load data for each **Staging_LoadDate** individually from the staging file. There is also a 15 sec delay between dbt runs to produce different timestamps in **LoadDate** and **UpdateDate** dimension columns.
+    There is a shell file (and ps1 Windows equivalent) with the set of dbt commands to load data for each **Staging_LoadDate** individually from the staging file. There is also a 15 sec delay between dbt runs to produce different timestamps in **LoadDate** and **UpdateDate** dimension columns.
     You may need to make the shell file executable first.
 
+    Linux:
     ```
     chmod +x scd2_plus_min_config_incremental_load_test.sh
     ./scd2_plus_min_config_incremental_load_test.sh
+    ```
+
+    Windows:
+    ```
+    .\scd2_plus_min_config_incremental_load_test.ps1
     ```
     or run individual dbt commands from the shell file manually.
 

@@ -12,9 +12,14 @@ profile: 'integration_tests'
 model-paths: ["models"]
 seed-paths: ["seeds"]
 
+# Keep installed dependencies outside the parent package source tree. On
+# Windows, dbt may copy local packages when it cannot create a symlink; using
+# integration_tests/dbt_packages would then recursively copy this repository
+# into itself.
+packages-install-path: "../../.dbt_scd2_plus_integration_packages"
+
 clean-targets:         # directories to be removed by `dbt clean`
   - "target"
-  - "dbt_packages"
 
 
 # Configuring models

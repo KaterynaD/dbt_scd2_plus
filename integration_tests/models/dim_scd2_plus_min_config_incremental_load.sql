@@ -1,12 +1,10 @@
 {{ config(
    materialized='scd2_plus',
-   
-   unique_key='id',
-
-   check_cols=['label','amount'],
-   
-
-   updated_at='SourceSystem_UpdatedDate'
+   meta={
+      'unique_key': 'id',
+      'check_cols': ['label', 'amount'],
+      'updated_at': 'SourceSystem_UpdatedDate'
+   }
 
 ) }}
 

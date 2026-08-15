@@ -3,16 +3,17 @@
 
 
   {% set config = model['config'] %}
+  {% set config_meta = config.get('meta', {}) %}
 
-  {% set unique_key = config['unique_key'] %}
+  {% set unique_key = config_meta.get('unique_key', config.get('unique_key')) %}
   {% if unique_key|length == 0 %}
    {{ exceptions.raise_compiler_error('Required parameter "unique_key" is not set!') }}
   {% endif %}
-  {% set updated_at = config['updated_at'] %}
+  {% set updated_at = config_meta.get('updated_at', config.get('updated_at')) %}
   {% if updated_at|length == 0 %}
    {{ exceptions.raise_compiler_error('Required parameter "updated_at" is not set!') }}
   {% endif %}  
-  {% set check_cols = config['check_cols'] %}
+  {% set check_cols = config_meta.get('check_cols', config.get('check_cols')) %}
     {% if check_cols|length == 0 %}
    {{ exceptions.raise_compiler_error('Required parameter "check_cols" is not set!') }}
   {% endif %}  

@@ -1,31 +1,32 @@
 {% macro scd2_plus_build_table_sql(config, sql, create_flg=true) %}
 
     {% set now = modules.datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") %}
+    {% set config_meta = config.get('meta', {}) %}
 
 
-    {% set unique_key = config['unique_key'] %}
-    {% set updated_at = config['updated_at'] %}
-    {% set loaded_at = config['loaded_at']|default(updated_at, true) %}
+    {% set unique_key = config_meta.get('unique_key', config.get('unique_key')) %}
+    {% set updated_at = config_meta.get('updated_at', config.get('updated_at')) %}
+    {% set loaded_at = config_meta.get('loaded_at', config.get('loaded_at'))|default(updated_at, true) %}
 
-    {% set check_cols = config['check_cols'] %}
-    {% set punch_thru_cols = config['punch_thru_cols'] %}
-    {% set update_cols = config['update_cols'] %}
+    {% set check_cols = config_meta.get('check_cols', config.get('check_cols'))|default([], true) %}
+    {% set punch_thru_cols = config_meta.get('punch_thru_cols', config.get('punch_thru_cols'))|default([], true) %}
+    {% set update_cols = config_meta.get('update_cols', config.get('update_cols'))|default([], true) %}
 
-    {% set loaddate = config['loaddate']|default(now, true) %}
+    {% set loaddate = config_meta.get('loaddate', config.get('loaddate'))|default(now, true) %}
     
 
 
-    {% set scd_id_col_name = config['scd_id_col_name']|default('scd_id', true) %}
-    {% set scd_valid_from_col_name = config['scd_valid_from_col_name']|default('valid_from', true) %}
-    {% set scd_valid_to_col_name = config['scd_valid_to_col_name']|default('valid_to', true) %}
-    {% set scd_record_version_col_name = config['scd_record_version_col_name']|default('record_version', true) %}
-    {% set scd_loaddate_col_name = config['scd_loaddate_col_name']|default('loaddate', true) %}
-    {% set scd_updatedate_col_name = config['scd_updatedate_col_name']|default('updatedate', true) %}
+    {% set scd_id_col_name = config_meta.get('scd_id_col_name')|default('scd_id', true) %}
+    {% set scd_valid_from_col_name = config_meta.get('scd_valid_from_col_name')|default('valid_from', true) %}
+    {% set scd_valid_to_col_name = config_meta.get('scd_valid_to_col_name')|default('valid_to', true) %}
+    {% set scd_record_version_col_name = config_meta.get('scd_record_version_col_name')|default('record_version', true) %}
+    {% set scd_loaddate_col_name = config_meta.get('scd_loaddate_col_name')|default('loaddate', true) %}
+    {% set scd_updatedate_col_name = config_meta.get('scd_updatedate_col_name')|default('updatedate', true) %}
 
     
 
-    {% set scd_valid_from_min_date = config['scd_valid_from_min_date']|default('3000-01-01', true) %}
-    {% set scd_valid_to_max_date = config['scd_valid_to_max_date']|default('1900-01-01', true) %}
+    {% set scd_valid_from_min_date = config_meta.get('scd_valid_from_min_date')|default('3000-01-01', true) %}
+    {% set scd_valid_to_max_date = config_meta.get('scd_valid_to_max_date')|default('1900-01-01', true) %}
 
     {% set scd_id_expr = snapshot_hash_arguments([unique_key, updated_at]) %}
 
@@ -164,30 +165,33 @@
 
 {% endmacro %}
 
+{-- ======================================================================================================================== --}
+
 {% macro scd2_plus_merge_sql(target, config, sql) %}
 
     {% set now = modules.datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") %}
+    {% set config_meta = config.get('meta', {}) %}
 
-    {% set unique_key = config['unique_key'] %}
-    {% set updated_at = config['updated_at'] %}
-    {% set loaded_at = config['loaded_at']|default(updated_at, true) %}
+    {% set unique_key = config_meta.get('unique_key', config.get('unique_key')) %}
+    {% set updated_at = config_meta.get('updated_at', config.get('updated_at')) %}
+    {% set loaded_at = config_meta.get('loaded_at', config.get('loaded_at'))|default(updated_at, true) %}
 
-    {% set check_cols = config['check_cols'] %}
-    {% set punch_thru_cols = config['punch_thru_cols'] %}
-    {% set update_cols = config['update_cols'] %}
+    {% set check_cols = config_meta.get('check_cols', config.get('check_cols'))|default([], true) %}
+    {% set punch_thru_cols = config_meta.get('punch_thru_cols', config.get('punch_thru_cols'))|default([], true) %}
+    {% set update_cols = config_meta.get('update_cols', config.get('update_cols'))|default([], true) %}
 
-    {% set loaddate = config['loaddate']|default(now, true) %}
+    {% set loaddate = config_meta.get('loaddate', config.get('loaddate'))|default(now, true) %}
 
 
-    {% set scd_id_col_name = config['scd_id_col_name']|default('scd_id', true) %}
-    {% set scd_valid_from_col_name = config['scd_valid_from_col_name']|default('valid_from', true) %}
-    {% set scd_valid_to_col_name = config['scd_valid_to_col_name']|default('valid_to', true) %}
-    {% set scd_record_version_col_name = config['scd_record_version_col_name']|default('record_version', true) %}
-    {% set scd_loaddate_col_name = config['scd_loaddate_col_name']|default('loaddate', true) %}
-    {% set scd_updatedate_col_name = config['scd_updatedate_col_name']|default('updatedate', true) %}
+    {% set scd_id_col_name = config_meta.get('scd_id_col_name')|default('scd_id', true) %}
+    {% set scd_valid_from_col_name = config_meta.get('scd_valid_from_col_name')|default('valid_from', true) %}
+    {% set scd_valid_to_col_name = config_meta.get('scd_valid_to_col_name')|default('valid_to', true) %}
+    {% set scd_record_version_col_name = config_meta.get('scd_record_version_col_name')|default('record_version', true) %}
+    {% set scd_loaddate_col_name = config_meta.get('scd_loaddate_col_name')|default('loaddate', true) %}
+    {% set scd_updatedate_col_name = config_meta.get('scd_updatedate_col_name')|default('updatedate', true) %}
 
-    {% set scd_valid_from_min_date = config['scd_valid_from_min_date']|default('3000-01-01', true) %}
-    {% set scd_valid_to_max_date = config['scd_valid_to_max_date']|default('1900-01-01', true) %}
+    {% set scd_valid_from_min_date = config_meta.get('scd_valid_from_min_date')|default('3000-01-01', true) %}
+    {% set scd_valid_to_max_date = config_meta.get('scd_valid_to_max_date')|default('1900-01-01', true) %}
 
     {# sql to load new data is the same as to create table #}
     {% set new_data_sql = dbt_scd2_plus.scd2_plus_build_table_sql(config = config, sql = model['compiled_code'], create_flg=false) %}
@@ -307,6 +311,7 @@
      {{ c }} = data.{{ c }} ,
     {% endfor %}
     {{ scd_updatedate_col_name }} = cast('{{ loaddate }}' as timestamp)
+    ,scd_hash = data.scd_hash
     from {{ int_table_name }} data
     where {{ target }}.{{ unique_key }} = data.{{ unique_key }} and 
           {{ target }}.{{ scd_id_col_name }} = data.{{ scd_id_col_name }} and
@@ -392,3 +397,245 @@
     /* No need in intermediate data table anymore */
     drop table {{ int_table_name }};
 {% endmacro %}
+
+{-- ======================================================================================================================== --}
+
+{% macro is_scd2_update_run() %}
+
+    {% if not execute %}
+        {{ return(false) }}
+    {% endif %}
+
+    {% set target_relation = load_cached_relation(this) %}
+
+    {{ return(
+        target_relation is not none
+        and target_relation.type == 'table'
+        and not should_full_refresh()
+    ) }}
+
+{% endmacro %}
+
+{-- ======================================================================================================================== --}
+
+{% macro print_scd_hash(model_name) %}
+
+    {% set matching_nodes = [] %}
+    {% set graph_nodes = graph.get('nodes', {}) %}
+
+    {% for node in graph_nodes.values() %}
+
+        {% if node.get('resource_type') == 'model'
+              and node.get('name') == model_name %}
+
+            {% do matching_nodes.append(node) %}
+
+        {% endif %}
+
+    {% endfor %}
+
+    {% if matching_nodes | length == 0 %}
+
+        {{ exceptions.raise_compiler_error(
+            "Could not find model '" ~ model_name ~ "'."
+        ) }}
+
+    {% elif matching_nodes | length > 1 %}
+
+        {{ exceptions.raise_compiler_error(
+            "More than one model named '" ~ model_name
+            ~ "' was found. Add package_name support to the macro."
+        ) }}
+
+    {% endif %}
+
+    {% set model_node = matching_nodes[0] %}
+    {% set model_config = model_node.get('config', {}) %}
+    {% set check_cols = model_config.get('check_cols') %}
+
+    {% if not check_cols %}
+
+        {{ exceptions.raise_compiler_error(
+            "Model '" ~ model_name
+            ~ "' does not define check_cols."
+        ) }}
+
+    {% endif %}
+
+    {% set hash_sql = snapshot_hash_arguments(check_cols) %}
+
+    {% do print("") %}
+    {% do print("Model: " ~ model_name) %}
+    {% do print("check_cols: " ~ check_cols | join(", ")) %}
+    {% do print("") %}
+    {% do print(hash_sql) %}
+    {% do print("") %}
+
+    {{ return(hash_sql) }}
+
+{% endmacro %}
+
+{-- ======================================================================================================================== --}
+
+{% macro collapse_consecutive_scd_hash(
+    model_name,
+    unique_key,
+    scd_valid_from_col_name='from',
+    scd_valid_to_col_name='to',
+    scd_record_version_col_name='record_version'
+) %}
+
+    {%do log('Collapsing consecutive the same scd_hash rows for model: ' ~ model_name, info=true) %}
+
+    {% set model_relation = ref(model_name) %}
+    {% set schema_name = model_relation.schema %}
+    {% set cleanup_table = model_name ~ '_scd_cleanup' %}
+    {% set groups_table = model_name ~ '_scd_cleanup_groups' %}
+
+    {% set cleanup_sql %}
+
+
+
+        drop table if exists {{ schema_name }}.{{ cleanup_table }};
+        drop table if exists {{ groups_table }};
+
+        create  table {{ schema_name }}.{{ cleanup_table }}
+        (
+            like {{ model_relation }}
+        );
+
+        create temp table {{ groups_table }} as
+
+        with ordered_history as (
+            select
+                {{ unique_key }},
+                {{ scd_record_version_col_name }},
+                {{ scd_valid_from_col_name }},
+                {{ scd_valid_to_col_name }},
+                scd_hash,
+
+                lag(scd_hash) over (
+                    partition by {{ unique_key }}
+                    order by {{ scd_record_version_col_name }}
+                ) as previous_scd_hash
+
+            from {{ model_relation }}
+        ),
+
+        grouped_history as (
+            select
+                {{ unique_key }},
+                {{ scd_record_version_col_name }},
+                {{ scd_valid_from_col_name }},
+                {{ scd_valid_to_col_name }},
+                scd_hash,
+
+                sum(
+                    case
+                        when previous_scd_hash = scd_hash
+                          or (
+                              previous_scd_hash is null
+                              and scd_hash is null
+                          )
+                            then 0
+                        else 1
+                    end
+                ) over (
+                    partition by {{ unique_key }}
+                    order by {{ scd_record_version_col_name }}
+                    rows unbounded preceding
+                ) as scd_group
+
+            from ordered_history
+        ),
+
+        collapsed_groups as (
+            select
+                {{ unique_key }},
+                scd_group,
+
+                min({{ scd_record_version_col_name }})
+                    as source_record_version,
+
+                min({{ scd_valid_from_col_name }})
+                    as adjusted_valid_from,
+
+                max({{ scd_valid_to_col_name }})
+                    as adjusted_valid_to
+
+            from grouped_history
+
+            group by
+                {{ unique_key }},
+                scd_group
+        )
+
+        select
+            {{ unique_key }},
+            source_record_version,
+
+            row_number() over (
+                partition by {{ unique_key }}
+                order by adjusted_valid_from, scd_group
+            )::integer as adjusted_record_version,
+
+            adjusted_valid_from,
+            adjusted_valid_to
+
+        from collapsed_groups
+        ;
+
+        insert into {{ schema_name }}.{{ cleanup_table }}
+        select
+            source.*
+        from {{ model_relation }} as source
+        inner join {{ groups_table }} as groups
+            on source.{{ unique_key }} = groups.{{ unique_key }}
+           and source.{{ scd_record_version_col_name }}
+                = groups.source_record_version
+        ;
+
+        update {{ schema_name }}.{{ cleanup_table }}
+        set
+            {{ scd_record_version_col_name }}
+                = groups.adjusted_record_version,
+
+            {{ scd_valid_from_col_name }}
+                = groups.adjusted_valid_from,
+
+            {{ scd_valid_to_col_name }}
+                = groups.adjusted_valid_to
+
+        from {{ groups_table }} as groups
+
+        where {{ cleanup_table }}.{{ unique_key }}
+                = groups.{{ unique_key }}
+
+          and {{ cleanup_table }}.{{ scd_record_version_col_name }}
+                = groups.source_record_version
+        ;
+
+
+        drop table {{ model_relation }};
+
+        alter table {{ schema_name }}.{{ cleanup_table }} rename to {{model_name}};
+
+        drop table if exists {{ groups_table }};
+
+
+
+    {% endset %}
+
+
+
+    {% if execute %}  
+
+     {% do run_query(cleanup_sql) %}
+
+    {% endif %}
+
+    {%do log('Done: ' ~ model_name, info=true) %}
+
+{% endmacro %}
+
+{-- ======================================================================================================================== --}
