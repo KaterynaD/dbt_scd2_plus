@@ -17,7 +17,12 @@ This DBT package provides a materialization that builds advanced version of slow
 - The last entities record  **valid_to** value in the dimension is **NULL** by default, but you can override it with **scd_valid_to_max_date** . Setting **scd_valid_to_max_date** to something like **3000-01-01** will simplify joining fact records to the dimension avoiding **NULLs** in joins. You can use any date in a future after the latest possible **updated_at** value.
 - The materialization does not handle soft deletes and does not attempt to adjust the table structure for new or deleted columns in the query. (See also below)
 - **scd_plus** custom materialization does **not** support **Model Contract**.
-- There is also **scd2_plus_validation** test to check consistency in **valid_from** and **valid_to** . It means no gaps in or intersection of versions periods in an entity. If not default names are set in **scd_valid_from_col_name** , **scd_valid_to_col_name**, they should be specified in the test.
+- The package includes **scd2_plus_validation** test to check consistency in **valid_from** and **valid_to**. It validates that there are no gaps or intersections between version periods for an entity.
+- **scd2_current_matches_source** test validates that the current SCD2 record matches the current source data based on **check_cols**.
+- **no_consecutive_duplicate_scd_hash** test validates that there are no consecutive versions of the same entity with the same **scd_hash**.
+- **collapse_consecutive_scd_hash** macro can be used to fix consecutive SCD2 versions with the same **scd_hash** by joining them into a single version.
+- **print_scd_hash** macro prints the SQL expression used to build **scd_hash** from **check_cols**. It is useful for troubleshooting and when **check_cols** configuration changes.
+- **is_scd2_update_run()** macro provides functionality similar to dbt **is_incremental()** for the **scd2_plus** materialization.
 
 Only columns configured in **unique_key, updated_at**, **check_cols** , **punch_thru_cols**  and **update_cols** will be added in the target table. If there are other columns in the selects statement provided, they will be ignored.
 
@@ -39,20 +44,21 @@ To use this dbt package, you must have the following
 
 - Snowflake, Redshift or PostgreSQL destination. I did not test the materialization in BigQuery, but most likely it will work.
 - Staging data with a unique key and updated at columns, and, of course, columns to track history.
+- dbt 1.12.0 or later is supported. dbt 1.12 syntax with **arguments** for generic data tests and **config.meta** for model metadata is supported.
 
 
 ### Step 2: Install the package
 
 Include  dbt_scd2_plus package  in your packages.yml file.
 
-```
+```yaml
 packages:
   - git: "https://github.com/KaterynaD/dbt_scd2_plus"
 ```
 
 and run
 
-```
+```bash
 dbt deps 
 ```
 
@@ -60,69 +66,71 @@ dbt deps
 
 **Minimum configuration** 
 
-```
+```yaml
 {{ config(
-   materialized='scd2_plus',
-   
-   unique_key='id',
+    materialized='scd2_plus',
 
-   check_cols=['label','amount'],
-   updated_at='SourceSystem_UpdatedDate',
-  
+    meta={
+        'unique_key': 'id',
+        'check_cols': ['label', 'amount'],
+        'updated_at': 'SourceSystem_UpdatedDate'
+    }
 ) }}
 
 select 
-id,
-label,
-amount,
-SourceSystem_UpdatedDate
-from {{ source('dwh','scd2_plus_staging_data') }}
+    id,
+    label,
+    amount,
+    SourceSystem_UpdatedDate
+from {{ source('dwh', 'scd2_plus_staging_data') }}
 order by id, SourceSystem_UpdatedDate
 
 ```
 
 **Full customization** 
 
-```
+```yaml
 {{ config(
-   materialized='scd2_plus',
-   
-   unique_key='id',
+    materialized='scd2_plus',
 
-   check_cols=['label','amount'],
-   punch_thru_cols=['name','birthdayDate'],
-   update_cols=['description'],
+    meta={
+        'unique_key': 'id',
 
-   updated_at='SourceSystem_UpdatedDate',
-   loaded_at='Staging_LoadDate',
+        'check_cols': ['label', 'amount'],
+        'punch_thru_cols': ['name', 'birthdayDate'],
+        'update_cols': ['description'],
 
-   loaddate = var('loaddate'),
+        'updated_at': 'SourceSystem_UpdatedDate',
+        'loaded_at': 'Staging_LoadDate',
 
-   scd_id_col_name = 'component_id',
-   scd_valid_from_col_name='valid_from_dt',
-   scd_valid_to_col_name='valid_to_dt',
-   scd_record_version_col_name='version',
-   scd_loaddate_col_name='loaded_at',
-   scd_updatedate_col_name='updated_at',
-   
-   scd_valid_to_min_date='1900-01-01',
-   scd_valid_to_max_date='3000-01-01'
+        'loaddate': var('loaddate'),
 
-   
+        'scd_id_col_name': 'component_id',
+        'scd_valid_from_col_name': 'valid_from_dt',
+        'scd_valid_to_col_name': 'valid_to_dt',
+        'scd_record_version_col_name': 'version',
+        'scd_loaddate_col_name': 'loaded_at',
+        'scd_updatedate_col_name': 'updated_at',
 
+        'scd_valid_from_min_date': '1900-01-01',
+        'scd_valid_to_max_date': '3000-01-01'
+    }
 ) }}
 
 select 
-id,
-name,
-label,
-amount,
-birthdayDate,
-description,
-SourceSystem_UpdatedDate,
-Staging_LoadDate
-from {{ source('dwh','scd2_plus_staging_data') }}
-where (Staging_LoadDate='{{  var('loaddate') }}' or '{{  var('loaddate') }}' = '1900-01-01')
+    id,
+    name,
+    label,
+    amount,
+    birthdayDate,
+    description,
+    SourceSystem_UpdatedDate,
+    Staging_LoadDate
+from {{ source('dwh', 'scd2_plus_staging_data') }}
+where (
+    Staging_LoadDate = '{{ var("loaddate") }}'
+    or '{{ var("loaddate") }}' = '1900-01-01'
+)
 order by id, SourceSystem_UpdatedDate, Staging_LoadDate
 
 ```
@@ -132,31 +140,85 @@ vars:
 
 loaddate: "1900-01-01"
 
-### Step 4: Add test
+### Step 4: Add tests
 
-In a schema.yml
+There are three SCD2-specific tests included in the package.
 
-```
+#### scd2_plus_validation
+
+**scd2_plus_validation** checks consistency in **valid_from** and **valid_to**. There should be no gaps or intersections between version periods for an entity.
+
+If non-default column names are configured in **scd_valid_from_col_name** and **scd_valid_to_col_name**, they should also be specified in the test.
+
+```yaml
 models:
   - name: dim_scd2_plus_full_config
-    tests:
+    data_tests:
       - dbt_scd2_plus.scd2_plus_validation:
-          unique_key: 'id'
-          scd_valid_from_col_name: 'valid_from_dt'
-          scd_valid_to_col_name:  'valid_to_dt'
-
+          arguments:
+            unique_key: id
+            scd_valid_from_col_name: valid_from_dt
+            scd_valid_to_col_name: valid_to_dt
 ```
-Out of the box, dbt unique test is recommended for the dimension surrogate key column (**scd_id**).
+
+#### no_consecutive_duplicate_scd_hash
+
+**no_consecutive_duplicate_scd_hash** checks that there are no consecutive versions of the same entity with the same **scd_hash**.
+
+Consecutive records with the same **scd_hash** have the same values in **check_cols** and normally should be represented by a single SCD2 version.
+
+```yaml
+models:
+  - name: dim_scd2_plus_full_config
+    data_tests:
+      - dbt_scd2_plus.no_consecutive_duplicate_scd_hash:
+          arguments:
+            unique_key: id
+            scd_record_version_col_name: version
+```
+
+If the default **record_version** column name is used, **scd_record_version_col_name** does not need to be specified.
+
+The **collapse_consecutive_scd_hash** macro can be used to fix records identified by this test.
+
+#### scd2_current_matches_source
+
+**scd2_current_matches_source** checks that the current SCD2 record matches the current source data based on **check_cols**.
+
+```yaml
+models:
+  - name: dim_scd2_plus_full_config
+    data_tests:
+      - dbt_scd2_plus.scd2_current_matches_source:
+          arguments:
+            source_model: int_scd2_plus_full_config_incremental_load
+            unique_key: id
+            scd_valid_to_col_name: valid_to_dt
+            scd_valid_to_max_date: '3000-01-01'
+            check_cols:
+              - label
+              - amount
+```
+
+The test calculates **scd_hash** from **check_cols** in **source_model** using the same hashing logic as the SCD2 materialization and compares it with **scd_hash** in the current SCD2 record.
+
+If **scd_valid_to_max_date** is configured in the SCD2 model, the same value should be provided to the test.
+
+If the current SCD2 record has `NULL` in **valid_to**, **scd_valid_to_max_date** does not need to be specified.
+
+An intermediate model is required when **scd2_current_matches_source** is used. See **Design Recommendations** below.
+
+Out of the box, the dbt **unique** test is also recommended for the dimension surrogate key column (**scd_id**).
 
 
 ### Step 5: Run dbt
 
-```
+```bash
 dbt run
 ```
-### Step 5: Run test
+### Step 6: Run test
 
-```
+```bash
 dbt test
 ```
 ## Data Transformation Examples
@@ -210,6 +272,102 @@ One time (batch) load cannot order duplicated records properly without **loaded_
 
 ![img](images/scd2_plus_min_config_one_time_load.png)
 
+## SCD2 Utility and Maintenance Macros
+
+### collapse_consecutive_scd_hash
+
+The **collapse_consecutive_scd_hash** macro fixes consecutive SCD2 versions with the same **scd_hash**.
+
+Consecutive versions with the same **scd_hash** represent the same values in **check_cols** and can be joined into a single SCD2 version.
+
+The macro preserves the beginning of the first version and the end of the last version in the consecutive group and recalculates the record version numbers.
+
+Example:
+
+```bash
+dbt run-operation collapse_consecutive_scd_hash \
+  --args '{
+    model_name: dim_scd2_plus_full_config,
+    unique_key: id,
+    scd_valid_from_col_name: valid_from_dt,
+    scd_valid_to_col_name: valid_to_dt,
+    scd_record_version_col_name: version
+  }'
+```
+
+Use **no_consecutive_duplicate_scd_hash** to identify this condition and to validate the table after the cleanup.
+
+### print_scd_hash
+
+The **print_scd_hash** macro prints **check_cols** and the SQL expression used to calculate **scd_hash** for an SCD2 model.
+
+Example:
+
+```bash
+dbt run-operation print_scd_hash \
+  --args '{model_name: dim_scd2_plus_full_config}'
+```
+
+This macro is useful for troubleshooting **scd_hash** differences and when a column is added to or removed from **check_cols**.
+
+It can also be used to get the hash expression required to recalculate historical **scd_hash** values after a change in **check_cols** configuration.
+
+### is_scd2_update_run
+
+**is_scd2_update_run()** is similar to dbt **is_incremental()**, but is intended for models materialized with **scd2_plus**.
+
+It can be used when part of the model SQL should run only when an existing SCD2 table is being updated and not during the initial table creation.
+
+Example:
+
+```sql
+{% if dbt_scd2_plus.is_scd2_update_run() %}
+
+    -- SQL executed only when an existing SCD2 table is updated
+
+{% endif %}
+```
+
+## Design Recommendations
+
+### Intermediate model
+
+When **scd2_current_matches_source** is used, create an intermediate model containing all source transformations required by the SCD2 model.
+
+The same intermediate model should be used as:
+
+- the source for the SCD2 model;
+- **source_model** for the **scd2_current_matches_source** test.
+
+An **ephemeral** intermediate model can be used so an additional physical database object is not required.
+
+Example intermediate model:
+
+```sql
+{{ config(materialized='ephemeral') }}
+
+select
+    id,
+    label,
+    amount,
+    SourceSystem_UpdatedDate
+from {{ source('dwh', 'scd2_plus_staging_data') }}
+```
+
+The SCD2 model then references the intermediate model:
+
+```sql
+select *
+from {{ ref('int_scd2_plus_full_config_incremental_load') }}
+```
+
+Using the same transformed data in the SCD2 model and the test guarantees that **scd_hash** is calculated from exactly the same values.
+
+An intermediate model is not required if **scd2_current_matches_source** is not used.
+
+See [SCD2 Design Recommendations](README_SCD2_DESIGN_RECOMMENDATION.md) for additional recommendations about values used in **check_cols**, numeric precision, Boolean columns and model configuration.
+
+
 ## What if there are new columns or existing should be re-configured or dropped?
 
 If your SCD2 model logic has changed, the transformations on your new rows of data may diverge from the historical transformations, which are stored in your target table.
@@ -218,7 +376,18 @@ The new columns must be added manually to the target tables.
 
 The not-needed columns present in SELECT and not mentioned in **check_cols, punch_thru_cols or update_cols** do not impact the target table. If they are already in the target table, they must be dropped manually before the next run.
 
-A new column in **check_cols** creates a new record for each new version.
+A new column in **check_cols** changes the definition of **scd_hash**.
+
+When **check_cols** configuration changes for an existing SCD2 table, historical **scd_hash** values may need to be recalculated before the modified model is run. Otherwise, the change in the hash definition itself may create unnecessary new SCD2 versions.
+
+Use the **print_scd_hash** macro to print the hash expression generated from the current **check_cols** configuration:
+
+```bash
+dbt run-operation print_scd_hash \
+  --args '{model_name: your_scd2_model}'
+```
+
+See [Adding a New Column to an SCD2 Model](ADDING_NEW_COLUMN_SCD2_MODEL.md) and [Removing Column from an SCD2 Model](REMOVING_COLUMN_SCD2_MODEL.md) for recommendations about adding, removing or reconfiguring columns in an existing SCD2 model.
 
 A new column in **punch_thru_cols or update_cols** will work as described above. Nothing special.
 
